@@ -13,8 +13,10 @@
      [!...]   a negated class (also [^...]); matches one char NOT listed
      \c       an escape: matches the literal character c (so \* matches '*')
 
-   Inside a class, a leading `]` or `!`/`^` and `-` at the ends are treated as
-   literals in the usual shell way. Any other character matches itself. *)
+   Inside a class, a `]` right after the opening (and any negation) and a `-`
+   at the ends are treated as literals in the usual shell way, and a backslash
+   escapes the next character (so [\]] matches ']'). Any other character matches
+   itself. *)
 
 signature GLOB =
 sig
@@ -53,13 +55,18 @@ sig
 
   (* Path-aware matching: '/' is a path separator that a single '*' or '?' will
      NOT cross, and '**' matches across separators (any number of segments,
-     including zero). matchPath compiles and matches in one step. *)
+     including zero). A "**/" at the start of a segment stands for whole
+     segments: "**/foo" matches "foo" and "a/b/foo" but not "xfoo". Any other
+     '**' is any run of characters, so "a**b" matches "a/x/b". matchPath
+     compiles and matches in one step. *)
   val matchPath : string -> string -> bool
 
   (* Introspection. literalPrefix returns the leading run of literal characters
      before the first wildcard (useful to prune a directory walk). isLiteral is
-     true when the pattern has no wildcards at all. toRegexString renders an
-     anchored POSIX-ish regular expression equivalent to the glob. *)
+     true when the pattern has no wildcards at all. In a case-insensitive
+     pattern a letter matches two characters and so counts as a wildcard for
+     both. toRegexString renders an anchored POSIX-ish regular expression
+     equivalent to the glob, spelling out both cases ("[aA]") if needed. *)
   val literalPrefix : pattern -> string
   val isLiteral     : pattern -> bool
   val toRegexString : pattern -> string

@@ -150,6 +150,67 @@ struct
     val () = checkString "toRegexString escapes dot" ("^foo\\.sml$", G.toRegexString (G.compile "foo.sml"))
     val () = checkString "toRegexString class" ("^[abc]$", G.toRegexString (G.compile "[abc]"))
     val () = checkString "toRegexString negated class" ("^[^0-9]$", G.toRegexString (G.compile "[!0-9]"))
+
+    (* ---- "**/" is whole segments ---- *)
+    val () = section "**/ respects segment boundaries"
+    fun no name b = check name (not b)
+    val () = no "**/foo rejects xfoo" (G.matchPath "**/foo" "xfoo")
+    val () = check "**/foo matches foo" (G.matchPath "**/foo" "foo")
+    val () = check "**/foo matches x/y/foo" (G.matchPath "**/foo" "x/y/foo")
+    val () = no "**/foo rejects x/yfoo" (G.matchPath "**/foo" "x/yfoo")
+    val () = no "a/**/b rejects a/xb" (G.matchPath "a/**/b" "a/xb")
+    val () = check "a/**/b matches a/b" (G.matchPath "a/**/b" "a/b")
+    val () = check "a/**/b matches a/x/y/b" (G.matchPath "a/**/b" "a/x/y/b")
+    val () = no "a/**/b rejects a/x/yb" (G.matchPath "a/**/b" "a/x/yb")
+    val () = check "**/**/a matches a" (G.matchPath "**/**/a" "a")
+    val () = no "****/foo rejects xfoo" (G.matchPath "****/foo" "xfoo")
+    val () = check "****/foo matches foo" (G.matchPath "****/foo" "foo")
+    val () = no "x**/b keeps its slash" (G.matchPath "x**/b" "xb")
+    val () = check "x**/b matches x/y/b" (G.matchPath "x**/b" "x/y/b")
+    val () = check "a**b still crosses /" (G.matchPath "a**b" "a/x/b")
+    val () = check "a/** matches below a" (G.matchPath "a/**" "a/b/c")
+
+    (* ---- ']' and '\\' inside a class ---- *)
+    val () = section "] and backslash inside a class"
+    val () = check "[]] matches ]" (m "[]]" "]")
+    val () = no "[]] rejects [" (m "[]]" "[")
+    val () = check "[!]] matches a" (m "[!]]" "a")
+    val () = no "[!]] rejects ]" (m "[!]]" "]")
+    val () = check "[]a] matches ]" (m "[]a]" "]")
+    val () = check "[]a] matches a" (m "[]a]" "a")
+    val () = check "matchPath []] matches ]" (G.matchPath "[]]" "]")
+    val () = check "[\\]] matches ]" (m "[\\]]" "]")
+    val () = check "matchPath [\\]] matches ]" (G.matchPath "[\\]]" "]")
+    val () = check "[a\\]b] matches b" (m "[a\\]b]" "b")
+    val () = check "[\\\\] matches backslash" (m "[\\\\]" "\\")
+    val () = check "[a\\-z] matches -" (m "[a\\-z]" "-")
+    val () = no "[a\\-z] is not a range" (m "[a\\-z]" "m")
+    val () = check "[Z-\\]] is a range up to ]" (m "[Z-\\]]" "[")
+    val () = check "[\\] is unterminated to validate" (Option.isSome (G.validate "[\\]"))
+    val () = no "[\\] is unterminated to compile too" (m "[\\]" "\\")
+    val () = check "[\\] is a literal [ then ]" (m "[\\]" "[]")
+
+    (* ---- case-insensitive ranges and introspection ---- *)
+    val () = section "case-insensitive ranges / introspection"
+    fun ci pat s = G.matches (G.caseInsensitive pat) s
+    val () = check "ci [A-_] matches B" (ci "[A-_]" "B")
+    val () = check "ci [A-_] matches b" (ci "[A-_]" "b")
+    val () = check "ci [A-_] matches _" (ci "[A-_]" "_")
+    val () = no "ci [0-Z] rejects [" (ci "[0-Z]" "[")
+    val () = check "ci [0-Z] matches m" (ci "[0-Z]" "m")
+    val () = no "ci [!a-z] rejects M" (ci "[!a-z]" "M")
+    val () = checkString "ci literalPrefix stops at a letter"
+               ("", G.literalPrefix (G.caseInsensitive "SRC/*"))
+    val () = checkString "ci literalPrefix keeps caseless characters"
+               ("01/", G.literalPrefix (G.caseInsensitive "01/a*"))
+    val () = no "ci letters are not literal" (G.isLiteral (G.caseInsensitive "abc"))
+    val () = check "ci digits are literal" (G.isLiteral (G.caseInsensitive "123"))
+    val () = checkString "ci toRegexString letters"
+               ("^[aA][bB]1\\.$", G.toRegexString (G.caseInsensitive "aB1."))
+    val () = checkString "ci toRegexString class"
+               ("^[a-zA-Z_xX]$", G.toRegexString (G.caseInsensitive "[a-z_x]"))
+    val () = checkString "ci toRegexString mixed range"
+               ("^[0-Za-z]$", G.toRegexString (G.caseInsensitive "[0-Z]"))
   in
     Harness.run ()
   end
