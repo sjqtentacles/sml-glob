@@ -17,6 +17,7 @@ matcher with no regex dependency.
 | `[abc]` | one of the listed characters |
 | `[a-z]` | one character in the range |
 | `[!...]` / `[^...]` | one character *not* listed (negation) |
+| `[]...]` / `[\]]` | a class containing `]` (first, or escaped) |
 | `\c` | the literal character `c` (escape) |
 
 ## Portability
@@ -102,7 +103,11 @@ Glob.matchPath "src/*.sml"    "src/x.sml"      (* true  *)
 Glob.matchPath "src/*.sml"    "src/sub/x.sml"  (* false: * stops at /  *)
 Glob.matchPath "src/**/*.sml" "src/a/b/x.sml"  (* true  *)
 Glob.matchPath "src/**/x.sml" "src/x.sml"      (* true: ** matches zero dirs *)
+Glob.matchPath "**/foo"       "xfoo"           (* false: **/ is whole segments *)
 ```
+
+A `**` that is not a whole segment (`a**b`) matches any run of characters,
+`/` included.
 
 ### Strict compilation & introspection
 
@@ -113,6 +118,9 @@ Glob.isLiteral     (Glob.compile "abc")       (* true  *)
 Glob.literalPrefix (Glob.compile "src/*.sml") (* "src/" — prune a dir walk *)
 Glob.toRegexString (Glob.compile "a*b?.sml")  (* "^a.*b.\\.sml$" *)
 ```
+
+In a `caseInsensitive` pattern a letter matches two characters, so it ends the
+literal prefix, makes `isLiteral` false, and is rendered as `[aA]`.
 
 ## API summary
 
