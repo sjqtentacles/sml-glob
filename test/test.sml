@@ -211,6 +211,8 @@ struct
                ("^[a-zA-Z_xX]$", G.toRegexString (G.caseInsensitive "[a-z_x]"))
     val () = checkString "ci toRegexString mixed range"
                ("^[0-Za-z]$", G.toRegexString (G.caseInsensitive "[0-Z]"))
+    (* ---- options, errors, quoting, brace expansion: test_more.sml ---- *)
+    val () = MoreTests.run ()
   in
     Harness.run ()
   end
